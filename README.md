@@ -18,17 +18,15 @@ MHD Tunnel is designed around one built-in subscription, one Xray aggregate conf
 
 ## Configure GitHub Actions
 
-Add these repository Actions secrets:
+Add this repository Actions secret:
 
 | Secret | Purpose |
 | --- | --- |
 | `MHD_SUBSCRIPTION_URL` | HTTPS URL returning the subscription JSON array |
-| `APP_KEYSTORE_BASE64` | Base64-encoded Android signing keystore |
-| `APP_KEYSTORE_PASSWORD` | Keystore password |
-| `APP_KEYSTORE_ALIAS` | Signing key alias |
-| `APP_KEY_PASSWORD` | Signing key password |
 
-Keep using the same keystore and alias for every build that must update an existing installation. Replacing the signing identity prevents Android from installing the new APK as an update over the previous one.
+No Android signing secrets are needed. Every workflow run generates a fresh random Android signing keystore and random passwords on the temporary GitHub Actions runner. All APK variants from that run share that run's key. The keystore is stored outside the checkout, is not included in the artifact, and is deleted at the end of the job.
+
+**A new workflow run has a different signing identity.** Android cannot install its APK over a build signed by an earlier run. Uninstall the previous MHD Tunnel build before installing a newly built APK. Uninstalling also deletes the previous installation's local data and cached subscription.
 
 Run **Actions → Build MHD Tunnel → Run workflow** to create the signed APK artifacts.
 
@@ -41,7 +39,7 @@ The subscription response must be a JSON array containing exactly one aggregate 
 - The downloaded Xray configuration is also stored on the device so the client can reuse the last valid configuration while offline. Server credentials inside that configuration are therefore available to a sufficiently capable device owner.
 - Android 17 and newer may request the local-network permission because the HEV adapter hands VPN traffic to the loopback Xray inbound.
 - This repository is public. Artifacts produced by workflows in a public repository must not be treated as private downloads. Make the repository private before relying on GitHub Actions artifacts for private distribution.
-- A stable Android signing keystore is required for in-place updates. Keep a secure backup of it.
+- A new random signing key is generated for every build. APKs from different workflow runs cannot update one another. The temporary keystore is not included in the uploaded artifact.
 
 ## Build and tests
 
@@ -80,17 +78,15 @@ MHD Tunnel is derived from [2dust/v2rayNG](https://github.com/2dust/v2rayNG). Th
 
 ## تنظیم Secrets در GitHub
 
-این پنج Secret را در تنظیمات Actions مخزن ثبت کن:
+فقط این Secret را در تنظیمات Actions مخزن ثبت کن:
 
 | نام Secret | کاربرد |
 | --- | --- |
 | `MHD_SUBSCRIPTION_URL` | آدرس HTTPS اشتراک که آرایه JSON برمی‌گرداند |
-| `APP_KEYSTORE_BASE64` | فایل Keystore اندروید به‌شکل Base64 |
-| `APP_KEYSTORE_PASSWORD` | رمز Keystore |
-| `APP_KEYSTORE_ALIAS` | نام کلید امضا |
-| `APP_KEY_PASSWORD` | رمز کلید امضا |
 
-برای نصب نسخه جدید روی نسخه قبلی، باید همیشه از همان Keystore و Alias استفاده شود. تغییر کلید امضا مانع نصب نسخه جدید به‌عنوان به‌روزرسانی نسخه قبلی خواهد شد.
+برای امضای اندروید هیچ Secret یا کلید دائمی لازم نیست. در هر اجرای Workflow یک Keystore تصادفی با رمزهای تصادفی روی Runner موقت GitHub Actions ساخته می‌شود. تمام APKهای همان اجرا از همان کلید استفاده می‌کنند. Keystore خارج از پوشه سورس نگهداری می‌شود، داخل Artifact قرار نمی‌گیرد و در پایان Job حذف می‌شود.
+
+**هر اجرای جدید Workflow شناسه امضای متفاوتی دارد.** اندروید APK اجرای جدید را روی نسخه‌ای که در اجرای قبلی ساخته شده نصب نمی‌کند. پیش از نصب APK جدید، نسخه قبلی MHD Tunnel را حذف کن. با حذف برنامه، داده‌های محلی و اشتراک ذخیره‌شده قبلی نیز پاک می‌شوند.
 
 برای ساخت APK به مسیر **Actions → Build MHD Tunnel → Run workflow** برو.
 
@@ -102,7 +98,7 @@ MHD Tunnel is derived from [2dust/v2rayNG](https://github.com/2dust/v2rayNG). Th
 - مقدار `MHD_SUBSCRIPTION_URL` هنگام ساخت داخل برنامه کامپایل می‌شود. هر کسی که APK را داشته باشد می‌تواند آن را استخراج کند. اگر این URL دسترسی به اشتراک می‌دهد، آن را در اختیار تمام دریافت‌کنندگان APK قرارگرفته فرض کن.
 - پیکربندی Xray دانلودشده روی دستگاه ذخیره می‌شود تا هنگام قطعی اینترنت بتوان از آخرین نسخه معتبر استفاده کرد. بنابراین اطلاعات سرورها برای مالک دستگاهی که ابزار کافی دارد قابل استخراج است.
 - این مخزن عمومی است؛ Artifactهای GitHub Actions در مخزن عمومی را نباید دانلود خصوصی تلقی کرد. برای توزیع خصوصی، ابتدا باید خود مخزن Private شود.
-- برای امکان به‌روزرسانی بدون حذف برنامه، Keystore ثابت لازم است. از آن نسخه پشتیبان امن نگه دار.
+- برای هر Build کلید امضای تصادفی جدید تولید می‌شود؛ بنابراین APKهای اجراهای مختلف قابلیت به‌روزرسانی یکدیگر را ندارند. Keystore موقت نیز داخل Artifact قرار نمی‌گیرد.
 
 ## ساخت و تست
 

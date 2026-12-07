@@ -17,17 +17,13 @@ jobs:
     env:
       NDK_VERSION: '30.0.16248370'
       MHD_SUBSCRIPTION_URL: ${{ secrets.MHD_SUBSCRIPTION_URL }}
-      APP_KEYSTORE_BASE64: ${{ secrets.APP_KEYSTORE_BASE64 }}
-      APP_KEYSTORE_PASSWORD: ${{ secrets.APP_KEYSTORE_PASSWORD }}
-      APP_KEYSTORE_ALIAS: ${{ secrets.APP_KEYSTORE_ALIAS }}
-      APP_KEY_PASSWORD: ${{ secrets.APP_KEY_PASSWORD }}
 
     steps:
       - name: Validate required secrets
         shell: bash
         run: |
           set -euo pipefail
-          for name in MHD_SUBSCRIPTION_URL APP_KEYSTORE_BASE64 APP_KEYSTORE_PASSWORD APP_KEYSTORE_ALIAS APP_KEY_PASSWORD; do
+          for name in MHD_SUBSCRIPTION_URL; do
             if [[ -z "${!name}" ]]; then
               echo "::error::Required repository secret is missing: $name"
               exit 1
@@ -105,12 +101,33 @@ jobs:
           distribution: temurin
           java-version: '21'
 
-      - name: Decode Android signing keystore
+      - name: Generate a random temporary Android signing key
         id: android_keystore
-        uses: timheuer/base64-to-file@v2.0.0
-        with:
-          fileName: android_keystore.jks
-          encodedString: ${{ secrets.APP_KEYSTORE_BASE64 }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          KEYSTORE_PATH="$RUNNER_TEMP/mhd-tunnel-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}.jks"
+          STORE_PASSWORD="$(openssl rand -hex 32)"
+          KEY_PASSWORD="$(openssl rand -hex 32)"
+          KEY_ALIAS="mhd-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+
+          keytool -genkeypair -noprompt \
+            -keystore "$KEYSTORE_PATH" \
+            -storetype JKS \
+            -storepass "$STORE_PASSWORD" \
+            -keypass "$KEY_PASSWORD" \
+            -alias "$KEY_ALIAS" \
+            -keyalg RSA \
+            -keysize 3072 \
+            -validity 3650 \
+            -dname "CN=MHD Tunnel, OU=Build, O=MHDLabs, C=US"
+
+          {
+            echo "MHD_KEYSTORE_PATH=$KEYSTORE_PATH"
+            echo "MHD_KEYSTORE_PASSWORD=$STORE_PASSWORD"
+            echo "MHD_KEY_PASSWORD=$KEY_PASSWORD"
+            echo "MHD_KEY_ALIAS=$KEY_ALIAS"
+          } >> "$GITHUB_ENV"
 
       - name: Build signed Play Store APKs
         working-directory: V2rayNG
@@ -122,10 +139,10 @@ jobs:
           ./gradlew --no-daemon assemblePlaystoreRelease \
             -PNDK_VERSION="$NDK_VERSION" \
             -PMHD_SUBSCRIPTION_URL="$MHD_SUBSCRIPTION_URL" \
-            -Pandroid.injected.signing.store.file="${{ steps.android_keystore.outputs.filePath }}" \
-            -Pandroid.injected.signing.store.password="$APP_KEYSTORE_PASSWORD" \
-            -Pandroid.injected.signing.key.alias="$APP_KEYSTORE_ALIAS" \
-            -Pandroid.injected.signing.key.password="$APP_KEY_PASSWORD"
+            -Pandroid.injected.signing.store.file="$MHD_KEYSTORE_PATH" \
+            -Pandroid.injected.signing.store.password="$MHD_KEYSTORE_PASSWORD" \
+            -Pandroid.injected.signing.key.alias="$MHD_KEY_ALIAS" \
+            -Pandroid.injected.signing.key.password="$MHD_KEY_PASSWORD"
 
       - name: Upload signed APKs
         uses: actions/upload-artifact@v7
@@ -135,3 +152,11 @@ jobs:
           if-no-files-found: error
           retention-days: 7
           compression-level: 0
+
+      - name: Remove temporary signing keystore
+        if: always()
+        shell: bash
+        run: |
+          if [[ -n "${MHD_KEYSTORE_PATH:-}" ]]; then
+            rm -f "$MHD_KEYSTORE_PATH"
+          fi
