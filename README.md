@@ -127,7 +127,7 @@ This project is distributed under GNU GPL-3.0. The repository retains the applic
 
 ```bash
 ./gradlew test
-./gradlew assemblePlaystoreDebug assembleFdroidDebug
+./gradlew assembleSideloadDebug
 ```
 
 Workflow تست، تست‌های واحد JVM و ساخت نسخه Debug برای نصب دستی را اجرا می‌کند. Workflow ساخت نیز APKهای امضاشده برای نصب دستی (sideload) می‌سازد. برای پردازش اشتراک، تست‌های واحد وجود دارد.
