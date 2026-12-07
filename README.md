@@ -6,7 +6,8 @@ MHD Tunnel is designed around one built-in subscription, one Xray aggregate conf
 
 ## Current implementation
 
-- Android VPN mode using the existing v2rayNG VPN service lifecycle.
+- VPN-only Android client (no root or local-proxy start modes), using the existing v2rayNG VPN service lifecycle.
+- Minimum Android version: Android 7.0 (API 24). Package ID: `com.mhdlabs.tunnel`.
 - Xray Android core through [AndroidLibXrayLite](https://github.com/2dust/AndroidLibXrayLite).
 - A built-in subscription profile, refreshed when the app starts.
 - JSON-array subscription parsing that selects the single aggregate object containing Xray balancers and observatory settings.
@@ -37,7 +38,8 @@ The subscription response must be a JSON array containing exactly one aggregate 
 
 - GitHub Actions Secrets keep values out of the public repository source, but they do not make values embedded in a delivered APK secret.
 - `MHD_SUBSCRIPTION_URL` is compiled into the application. Anyone who obtains the APK can inspect it and recover the URL. If the URL grants access to the subscription, treat it as exposed to APK recipients.
-- The downloaded Xray configuration is also stored on the device so the client can reconnect while offline. Server credentials inside that configuration are therefore available to a sufficiently capable device owner.
+- The downloaded Xray configuration is also stored on the device so the client can reuse the last valid configuration while offline. Server credentials inside that configuration are therefore available to a sufficiently capable device owner.
+- Android 17 and newer may request the local-network permission because the HEV adapter hands VPN traffic to the loopback Xray inbound.
 - This repository is public. Artifacts produced by workflows in a public repository must not be treated as private downloads. Make the repository private before relying on GitHub Actions artifacts for private distribution.
 - A stable Android signing keystore is required for in-place updates. Keep a secure backup of it.
 
@@ -66,13 +68,14 @@ MHD Tunnel is derived from [2dust/v2rayNG](https://github.com/2dust/v2rayNG). Th
 
 ## قابلیت‌های پیاده‌سازی‌شده
 
-- استفاده از سرویس VPN اندروید و چرخه عمر موجود در v2rayNG.
+- کلاینت صرفاً VPN اندروید است و حالت‌های Root و Local Proxy در مسیر اجرای آن حذف شده‌اند.
+- حداقل نسخه اندروید ۷ (API 24) است و شناسه بسته `com.mhdlabs.tunnel` خواهد بود.
 - هسته Xray از طریق [AndroidLibXrayLite](https://github.com/2dust/AndroidLibXrayLite).
 - یک پروفایل اشتراک داخلی که هنگام اجرای برنامه به‌روزرسانی می‌شود.
 - پردازش اشتراک JSON از نوع آرایه و انتخاب تنها آبجکت تجمیعی دارای balancer و observatory.
 - اعتبارسنجی تگ خروجی‌ها، selectorها، fallback و ارجاع‌های balancer پیش از جایگزینی پیکربندی ذخیره‌شده.
 - تحویل پیکربندی تجمیعی انتخاب‌شده به‌عنوان Custom Config؛ ورودی mixed/SOCKS محلی باید روی `127.0.0.1:10808` گوش کند و UDP آن فعال باشد تا HEV بتواند ترافیک VPN را به Xray تحویل بدهد. تنظیمات routing، DNS، transport، outbound و قوانین UDP عمداً بازنویسی نمی‌شوند. فقط در صورت غیرفعال‌بودن HEV، سرویس VPN ورودی TUN خود Xray را اضافه می‌کند.
-- نگهداری آخرین پیکربندی معتبر روی دستگاه تا قطعی موقت اشتراک باعث از دست رفتن پیکربندی قبلی نشود.
+- نگهداری آخرین پیکربندی معتبر روی دستگاه تا قطعی موقت اشتراک باعث از دست رفتن پیکربندی قبلی نشود. در اندروید ۱۷ به بعد ممکن است برای ارتباط داخلی HEV با ورودی loopback، مجوز شبکه محلی درخواست شود.
 - ساخت دستی APKهای امضاشده از طریق GitHub Actions و بارگذاری آن‌ها به‌صورت Artifact موقت، بدون انتشار GitHub Release.
 
 ## تنظیم Secrets در GitHub
