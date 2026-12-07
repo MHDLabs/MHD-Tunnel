@@ -1,4 +1,4 @@
-name: Build private MHD Tunnel
+name: Build MHD Tunnel (sideload)
 
 on:
   workflow_dispatch:
@@ -12,7 +12,7 @@ concurrency:
 
 jobs:
   build:
-    name: Build signed private Android APKs
+    name: Build signed sideload Android APKs
     runs-on: ubuntu-latest
     env:
       NDK_VERSION: '30.0.16248370'
@@ -129,7 +129,7 @@ jobs:
             echo "MHD_KEY_ALIAS=$KEY_ALIAS"
           } >> "$GITHUB_ENV"
 
-      - name: Build signed private APKs
+      - name: Build signed sideload APKs
         shell: bash
         env:
           MHD_SUBSCRIPTION_URL: ${{ secrets.MHD_SUBSCRIPTION_URL }}
@@ -137,7 +137,7 @@ jobs:
           set -euo pipefail
           echo "sdk.dir=$ANDROID_HOME" > local.properties
           chmod +x gradlew
-          ./gradlew --no-daemon assemblePrivateRelease \
+          ./gradlew --no-daemon assembleSideloadRelease \
             -PNDK_VERSION="$NDK_VERSION" \
             -PMHD_SUBSCRIPTION_URL="$MHD_SUBSCRIPTION_URL" \
             -Pandroid.injected.signing.store.file="$MHD_KEYSTORE_PATH" \
@@ -148,8 +148,8 @@ jobs:
       - name: Upload signed APKs
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
-          name: mhd-tunnel-private-apks
-          path: app/build/outputs/apk/private/release/*.apk
+          name: mhd-tunnel-sideload-apks
+          path: app/build/outputs/apk/sideload/release/*.apk
           if-no-files-found: error
           retention-days: 7
           compression-level: 0
