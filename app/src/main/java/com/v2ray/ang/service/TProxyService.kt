@@ -56,6 +56,8 @@ class TProxyService(
             }
 
             if (!TProxyStartService(configFile.absolutePath, vpnInterface.fd)) {
+                // A previous native worker may still be joinable even when start rejects a duplicate.
+                TProxyStopService()
                 LogUtil.e(AppConfig.TAG, "HEV native worker rejected the start request")
                 return false
             }
