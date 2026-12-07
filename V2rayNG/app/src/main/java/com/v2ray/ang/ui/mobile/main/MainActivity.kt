@@ -1,7 +1,9 @@
 package com.v2ray.ang.ui.mobile.main
 
 import android.content.BroadcastReceiver
+import android.Manifest
 import android.content.Context
+import android.content.pm.PackageManager
 import android.content.Intent
 import android.content.IntentFilter
 import android.net.VpnService
@@ -40,16 +42,15 @@ import com.v2ray.ang.AppConfig
 import com.v2ray.ang.R
 import com.v2ray.ang.core.LauncherManager
 import com.v2ray.ang.core.MhdSubscriptionManager
-import com.v2ray.ang.enums.PermissionType
 import com.v2ray.ang.extension.toast
 import com.v2ray.ang.helper.MessageHelper
-import com.v2ray.ang.ui.mobile.base.HelperBaseComponentActivity
+import com.v2ray.ang.ui.mobile.base.BaseComponentActivity
 import com.v2ray.ang.util.LogUtil
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-class MainActivity : HelperBaseComponentActivity() {
+class MainActivity : BaseComponentActivity() {
 
     private var isRunning by mutableStateOf(false)
     private var subscriptionReady by mutableStateOf(false)
@@ -60,6 +61,9 @@ class MainActivity : HelperBaseComponentActivity() {
         registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
             if (result.resultCode == RESULT_OK) startTunnel()
         }
+
+    private val requestNotificationPermission =
+        registerForActivityResult(ActivityResultContracts.RequestPermission()) {}
 
     private val serviceReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
@@ -105,7 +109,14 @@ class MainActivity : HelperBaseComponentActivity() {
             }
         }
 
-        checkAndRequestPermission(PermissionType.POST_NOTIFICATIONS) {}
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            ContextCompat.checkSelfPermission(
+                this,
+                Manifest.permission.POST_NOTIFICATIONS
+            ) != PackageManager.PERMISSION_GRANTED
+        ) {
+            requestNotificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
     }
 
     override fun onResume() {
@@ -149,9 +160,6 @@ class MainActivity : HelperBaseComponentActivity() {
 
     private fun startTunnel() {
         if (!subscriptionReady) return
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.CINNAMON_BUN) {
-            checkAndRequestPermission(PermissionType.ACCESS_LOCAL_NETWORK) {}
-        }
         LauncherManager.startService(this)
     }
 }
