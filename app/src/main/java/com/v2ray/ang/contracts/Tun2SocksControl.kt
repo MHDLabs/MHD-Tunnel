@@ -1,19 +1,15 @@
 package com.v2ray.ang.contracts
 
 /**
- * Interface that defines the control operations for tun2socks implementations.
- * 
- * This interface is implemented by different tunnel solutions like:
+ * Controls the tun2socks process that connects the VPN TUN interface to Xray.
  */
 interface Tun2SocksControl {
-    /**
-     * Starts the tun2socks process with the appropriate parameters.
-     * This initializes the VPN tunnel and connects it to the SOCKS proxy.
-     */
-    fun startTun2Socks()
+    /** Starts tun2socks and reports whether the native worker started successfully. */
+    fun startTun2Socks(): Boolean
 
-    /**
-     * Stops the tun2socks process and cleans up resources.
-     */
+    /** Returns whether the native tun2socks worker is still alive. */
+    fun isRunning(): Boolean
+
+    /** Stops tun2socks and releases its native worker. */
     fun stopTun2Socks()
 }
