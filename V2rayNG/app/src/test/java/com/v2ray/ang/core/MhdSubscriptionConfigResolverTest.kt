@@ -35,7 +35,7 @@ class MhdSubscriptionConfigResolverTest {
 
     @Test
     fun rejectsDanglingFallbackTag() {
-        val invalid = validSubscription().replace("\"fallbackTag\":\"proxy-2\"", "\"fallbackTag\":\"missing\"")
+        val invalid = validSubscription().replace("\"fallbackTag\": \"proxy-2\"", "\"fallbackTag\": \"missing\"")
         assertThrows(IllegalArgumentException::class.java) {
             MhdSubscriptionConfigResolver.resolve(invalid)
         }
@@ -43,7 +43,7 @@ class MhdSubscriptionConfigResolverTest {
 
     @Test
     fun rejectsUnknownBalancerReferences() {
-        val invalid = validSubscription().replace("\"balancerTag\":\"all-proxies\"", "\"balancerTag\":\"missing\"")
+        val invalid = validSubscription().replace("\"balancerTag\": \"all-proxies\"", "\"balancerTag\": \"missing\"")
         assertThrows(IllegalArgumentException::class.java) {
             MhdSubscriptionConfigResolver.resolve(invalid)
         }

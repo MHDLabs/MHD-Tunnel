@@ -79,6 +79,9 @@ object MhdSubscriptionManager {
                     LogUtil.e(AppConfig.TAG, "MHD subscription request failed (HTTP ${response.code})")
                     return false
                 }
+                if (!response.request.url.isHttps) {
+                    throw IOException("Subscription redirects must remain on HTTPS")
+                }
 
                 val body = response.body ?: throw IOException("Subscription response body is empty")
                 if (body.contentLength() > MAX_SUBSCRIPTION_BYTES) {

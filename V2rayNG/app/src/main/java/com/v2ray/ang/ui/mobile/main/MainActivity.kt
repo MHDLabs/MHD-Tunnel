@@ -45,7 +45,6 @@ import com.v2ray.ang.extension.toast
 import com.v2ray.ang.helper.MessageHelper
 import com.v2ray.ang.ui.mobile.base.HelperBaseComponentActivity
 import com.v2ray.ang.util.LogUtil
-import com.v2ray.ang.util.Utils
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -89,7 +88,7 @@ class MainActivity : HelperBaseComponentActivity() {
             this,
             serviceReceiver,
             IntentFilter(AppConfig.BROADCAST_ACTION_ACTIVITY),
-            Utils.receiverFlags()
+            ContextCompat.RECEIVER_NOT_EXPORTED
         )
         receiverRegistered = true
 
