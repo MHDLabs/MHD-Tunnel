@@ -28,13 +28,14 @@ pushd "$BUILD_DIR" >/dev/null
 popd >/dev/null
 
 # MHD Tunnel only uses HEV as the VPN TUN adapter. The standalone root-mode
-# executable from upstream is intentionally not built or packaged.
-rm -rf "$SCRIPT_DIR/libs"
-mkdir -p "$SCRIPT_DIR/libs"
-cp -r "$BUILD_DIR/libs/"* "$SCRIPT_DIR/libs/"
+# executable is intentionally not built or packaged.
+APP_LIBS_DIR="$SCRIPT_DIR/app/libs"
+rm -rf "$APP_LIBS_DIR"
+mkdir -p "$APP_LIBS_DIR"
+cp -r "$BUILD_DIR/libs/"* "$APP_LIBS_DIR/"
 
 for abi in $ABIS; do
-    library="$SCRIPT_DIR/libs/$abi/libhev-socks5-tunnel.so"
+    library="$APP_LIBS_DIR/$abi/libhev-socks5-tunnel.so"
     if [[ ! -s "$library" ]]; then
         echo "Missing HEV JNI library for ABI: $abi" >&2
         exit 1

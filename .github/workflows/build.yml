@@ -57,26 +57,23 @@ jobs:
             --install "ndk;$NDK_VERSION"
           echo "NDK_HOME=$ANDROID_HOME/ndk/$NDK_VERSION" >> "$GITHUB_ENV"
 
-      - name: Restore cached libhevtun
-        id: cache-libhevtun-restore
+      - name: Restore cached HEV libraries
+        id: cache-hev-restore
         uses: actions/cache/restore@v6
         with:
-          path: libs
-          key: libhevtun-${{ runner.os }}-${{ env.NDK_VERSION }}-${{ hashFiles('.git/modules/hev-socks5-tunnel/HEAD') }}-${{ hashFiles('compile-hevtun.sh') }}
+          path: app/libs
+          key: hev-libs-${{ runner.os }}-${{ env.NDK_VERSION }}-${{ hashFiles('.git/modules/hev-socks5-tunnel/HEAD') }}-${{ hashFiles('compile-hevtun.sh') }}
 
-      - name: Build libhevtun
-        if: steps.cache-libhevtun-restore.outputs.cache-hit != 'true'
+      - name: Build HEV libraries
+        if: steps.cache-hev-restore.outputs.cache-hit != 'true'
         run: bash compile-hevtun.sh
 
-      - name: Save cached libhevtun
-        if: steps.cache-libhevtun-restore.outputs.cache-hit != 'true'
+      - name: Save cached HEV libraries
+        if: steps.cache-hev-restore.outputs.cache-hit != 'true'
         uses: actions/cache/save@v6
         with:
-          path: libs
-          key: libhevtun-${{ runner.os }}-${{ env.NDK_VERSION }}-${{ hashFiles('.git/modules/hev-socks5-tunnel/HEAD') }}-${{ hashFiles('compile-hevtun.sh') }}
-
-      - name: Copy native tunnel libraries
-        run: cp -r libs V2rayNG/app/
+          path: app/libs
+          key: hev-libs-${{ runner.os }}-${{ env.NDK_VERSION }}-${{ hashFiles('.git/modules/hev-socks5-tunnel/HEAD') }}-${{ hashFiles('compile-hevtun.sh') }}
 
       - name: Resolve Xray library version
         shell: bash
@@ -93,7 +90,7 @@ jobs:
           repository: '2dust/AndroidLibXrayLite'
           tag: ${{ env.CURRENT_TAG }}
           fileName: 'libv2ray.aar'
-          out-file-path: V2rayNG/app/libs/
+          out-file-path: app/libs/
 
       - name: Setup Java
         uses: actions/setup-java@v6
@@ -132,7 +129,6 @@ jobs:
           } >> "$GITHUB_ENV"
 
       - name: Build signed Play Store APKs
-        working-directory: V2rayNG
         shell: bash
         run: |
           set -euo pipefail
@@ -150,7 +146,7 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: mhd-tunnel-release-apks
-          path: V2rayNG/app/build/outputs/apk/playstore/release/*.apk
+          path: app/build/outputs/apk/playstore/release/*.apk
           if-no-files-found: error
           retention-days: 7
           compression-level: 0
