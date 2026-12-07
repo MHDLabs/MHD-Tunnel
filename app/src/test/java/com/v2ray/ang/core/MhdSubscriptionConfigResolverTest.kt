@@ -35,6 +35,28 @@ class MhdSubscriptionConfigResolverTest {
     }
 
     @Test
+    fun rejectsBalancerWhenAnySelectorDoesNotMatch() {
+        val invalid = validSubscription().replace(
+            "\"selector\": [\"proxy\"]",
+            "\"selector\": [\"proxy\", \"missing\"]"
+        )
+        assertThrows(IllegalArgumentException::class.java) {
+            MhdSubscriptionConfigResolver.resolve(invalid)
+        }
+    }
+
+    @Test
+    fun rejectsUnknownOutboundReferences() {
+        val invalid = validSubscription().replace(
+            "\"outboundTag\": \"block\"",
+            "\"outboundTag\": \"missing\""
+        )
+        assertThrows(IllegalArgumentException::class.java) {
+            MhdSubscriptionConfigResolver.resolve(invalid)
+        }
+    }
+
+    @Test
     fun rejectsSubscriptionWithoutAggregate() {
         assertThrows(IllegalArgumentException::class.java) {
             MhdSubscriptionConfigResolver.resolve("""[{"outbounds":[{"tag":"proxy"}]}]""")
