@@ -26,6 +26,12 @@ android {
         versionCode = 765
         versionName = "2.4.5"
 
+        val subscriptionUrl = providers.gradleProperty("MHD_SUBSCRIPTION_URL").orNull.orEmpty()
+        val escapedSubscriptionUrl = subscriptionUrl
+            .replace("\\", "\\\\")
+            .replace("\"", "\\\"")
+        buildConfigField("String", "MHD_SUBSCRIPTION_URL", "\"$escapedSubscriptionUrl\"")
+
         val abiFilterList = providers.gradleProperty("ABI_FILTERS").orNull?.split(';')
         splits {
             abi {
@@ -161,7 +167,7 @@ androidComponents {
 
 dependencies {
     // Core Libraries
-    implementation(fileTree(mapOf("dir" to "libs", "include" to listOf("*.aar", "*.jar"))))
+    implementation(fileTree(mapOf("dir" to "libs", "include" to listOf("*.aar", "*.jar")))
 
     // AndroidX Core Libraries
     implementation(libs.androidx.core.ktx)
