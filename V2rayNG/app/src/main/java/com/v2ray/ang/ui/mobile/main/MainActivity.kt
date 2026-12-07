@@ -42,7 +42,7 @@ import com.v2ray.ang.core.LauncherManager
 import com.v2ray.ang.core.MhdSubscriptionManager
 import com.v2ray.ang.enums.PermissionType
 import com.v2ray.ang.extension.toast
-import com.v2ray.ang.handler.MessageHelper
+import com.v2ray.ang.helper.MessageHelper
 import com.v2ray.ang.ui.mobile.base.HelperBaseComponentActivity
 import com.v2ray.ang.util.LogUtil
 import com.v2ray.ang.util.Utils
@@ -73,7 +73,7 @@ class MainActivity : HelperBaseComponentActivity() {
 
                 AppConfig.MSG_STATE_START_FAILURE -> {
                     isRunning = false
-                    val message = intent.getStringExtra("content")
+                    val message = intent?.getStringExtra("content")
                     if (!message.isNullOrBlank()) toast(message)
                     else toast(R.string.toast_services_failure)
                 }
