@@ -85,10 +85,12 @@ internal object MhdSubscriptionConfigResolver {
                 ?: throw IllegalArgumentException("Balancer '$tag' has no selector array")
             require(selectors.size() > 0) { "Balancer '$tag' has an empty selector" }
             val selectorValues = selectors.mapNotNull { it.stringOrNull() }
-            require(selectorValues.size == selectors.size && selectorValues.any { selector ->
-                outboundTags.any { outboundTag -> outboundTag == selector || outboundTag.startsWith(selector) }
+            require(selectorValues.size == selectors.size && selectorValues.all { selector ->
+                selector.isNotBlank() && outboundTags.any { outboundTag ->
+                    outboundTag == selector || outboundTag.startsWith(selector)
+                }
             }) {
-                "Balancer '$tag' selector does not match an outbound"
+                "Every selector in balancer '$tag' must match at least one outbound"
             }
 
             balancer.get("fallbackTag").stringOrNull()?.let { fallback ->
@@ -99,10 +101,26 @@ internal object MhdSubscriptionConfigResolver {
         }
 
         routing.get("rules").arrayOrNull()?.forEach { element ->
-            val rule = element.objectOrNull() ?: return@forEach
-            rule.get("balancerTag").stringOrNull()?.let { tag ->
+            val rule = element.objectOrNull()
+                ?: throw IllegalArgumentException("Routing rule must be an object")
+
+            require(!(rule.has("balancerTag") && rule.has("outboundTag"))) {
+                "Routing rule cannot reference both a balancer and an outbound"
+            }
+
+            if (rule.has("balancerTag")) {
+                val tag = rule.get("balancerTag").stringOrNull()
+                    ?: throw IllegalArgumentException("Routing rule has an invalid balancerTag")
                 require(tag in balancerTags) {
                     "Routing rule references an unknown balancer"
+                }
+            }
+
+            if (rule.has("outboundTag")) {
+                val tag = rule.get("outboundTag").stringOrNull()
+                    ?: throw IllegalArgumentException("Routing rule has an invalid outboundTag")
+                require(tag in outboundTags) {
+                    "Routing rule references an unknown outbound"
                 }
             }
         }
