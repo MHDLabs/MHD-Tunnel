@@ -94,19 +94,7 @@ android {
 
     androidResources {
         generateLocaleConfig = true
-        localeFilters += listOf(
-            "en",
-            "zh-rCN",
-            "zh-rTW",
-            "vi",
-            "ru",
-            "fa",
-            "ar",
-            "az",
-            "bn",
-            "bqi-rIR",
-            "pt-rBR"
-        )
+        localeFilters += listOf("en", "fa")
     }
 
     packaging {

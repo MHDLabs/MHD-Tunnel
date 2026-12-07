@@ -1,0 +1,105 @@
+package com.v2ray.ang.core
+
+import com.google.gson.JsonArray
+import com.google.gson.JsonElement
+import com.google.gson.JsonObject
+import com.google.gson.JsonParser
+
+/**
+ * Resolves the Xray aggregate object from a subscription response that contains
+ * several standalone configurations followed by one balancer-based configuration.
+ *
+ * The selected object is returned without rewriting its routing, DNS, inbound,
+ * outbound, or transport settings.
+ */
+internal object MhdSubscriptionConfigResolver {
+
+    fun resolve(subscription: String): JsonObject {
+        val root = JsonParser.parseString(subscription)
+        require(root.isJsonArray) { "Subscription root must be a JSON array" }
+
+        val candidates = root.asJsonArray.mapNotNull { element ->
+            val config = element.takeIf { it.isJsonObject }?.asJsonObject ?: return@mapNotNull null
+            val routing = config.get("routing").objectOrNull() ?: return@mapNotNull null
+            val balancers = routing.get("balancers").arrayOrNull() ?: return@mapNotNull null
+            val observatory = config.get("observatory").objectOrNull() ?: return@mapNotNull null
+            if (balancers.size() == 0 || observatory.entrySet().isEmpty()) null else config
+        }
+
+        require(candidates.size == 1) {
+            "Subscription must contain exactly one Xray aggregate configuration"
+        }
+
+        val aggregate = candidates.single().deepCopy()
+        validateAggregate(aggregate)
+        return aggregate
+    }
+
+    private fun validateAggregate(config: JsonObject) {
+        val outbounds = config.get("outbounds").arrayOrNull()
+            ?: throw IllegalArgumentException("Aggregate configuration has no outbounds array")
+        require(outbounds.size() > 0) { "Aggregate configuration has no outbounds" }
+
+        val outboundTags = outbounds.map { element ->
+            val outbound = element.objectOrNull()
+                ?: throw IllegalArgumentException("Aggregate outbound must be an object")
+            outbound.get("tag").stringOrNull()
+                ?: throw IllegalArgumentException("Aggregate outbound is missing its tag")
+        }
+        require(outboundTags.size == outboundTags.toSet().size) {
+            "Aggregate configuration contains duplicate outbound tags"
+        }
+
+        val routing = config.get("routing").objectOrNull()
+            ?: throw IllegalArgumentException("Aggregate configuration has no routing object")
+        val balancers = routing.get("balancers").arrayOrNull()
+            ?: throw IllegalArgumentException("Aggregate configuration has no balancers array")
+        val balancerTags = mutableSetOf<String>()
+
+        balancers.forEach { element ->
+            val balancer = element.objectOrNull()
+                ?: throw IllegalArgumentException("Balancer entry must be an object")
+            val tag = balancer.get("tag").stringOrNull()
+                ?: throw IllegalArgumentException("Balancer is missing its tag")
+            require(balancerTags.add(tag)) { "Aggregate configuration contains duplicate balancer tags" }
+
+            val selectors = balancer.get("selector").arrayOrNull()
+                ?: throw IllegalArgumentException("Balancer '$tag' has no selector array")
+            require(selectors.size() > 0) { "Balancer '$tag' has an empty selector" }
+            val selectorValues = selectors.mapNotNull { it.stringOrNull() }
+            require(selectorValues.size == selectors.size && selectorValues.any { selector ->
+                outboundTags.any { outboundTag -> outboundTag == selector || outboundTag.startsWith(selector) }
+            }) {
+                "Balancer '$tag' selector does not match an outbound"
+            }
+
+            balancer.get("fallbackTag").stringOrNull()?.let { fallback ->
+                require(fallback in outboundTags) {
+                    "Balancer '$tag' fallback does not reference an outbound"
+                }
+            }
+        }
+
+        routing.get("rules").arrayOrNull()?.forEach { element ->
+            val rule = element.objectOrNull() ?: return@forEach
+            rule.get("balancerTag").stringOrNull()?.let { tag ->
+                require(tag in balancerTags) {
+                    "Routing rule references an unknown balancer"
+                }
+            }
+        }
+
+        require(config.get("observatory").objectOrNull() != null) {
+            "Aggregate configuration has no observatory object"
+        }
+    }
+
+    private fun JsonElement?.objectOrNull(): JsonObject? =
+        this?.takeIf { it.isJsonObject }?.asJsonObject
+
+    private fun JsonElement?.arrayOrNull(): JsonArray? =
+        this?.takeIf { it.isJsonArray }?.asJsonArray
+
+    private fun JsonElement?.stringOrNull(): String? =
+        this?.takeIf { it.isJsonPrimitive && it.asJsonPrimitive.isString }?.asString
+}

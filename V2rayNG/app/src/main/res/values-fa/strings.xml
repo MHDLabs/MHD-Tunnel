@@ -1,6 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name" translatable="false">v2rayNG</string>
+    <string name="app_name" translatable="false">MHD Tunnel</string>
+    <string name="mhd_connect">اتصال</string>
+    <string name="mhd_disconnect">قطع اتصال</string>
+    <string name="mhd_connected">متصل</string>
+    <string name="mhd_disconnected">قطع</string>
+    <string name="mhd_subscription_loading">در حال آماده‌سازی اشتراک…</string>
+    <string name="mhd_subscription_unavailable">اشتراک در دسترس نیست</string>
     <string name="app_widget_name">تعویض</string>
     <string name="app_tile_name">تعویض</string>
     <string name="app_tile_first_use">برای اولین استفاده از این قابلیت، لطفاً ابتدا از داخل برنامه یک سرور اضافه کنید</string>
