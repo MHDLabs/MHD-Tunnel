@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name" translatable="false">MHD Tunnel</string>
+    <string name="mhd_brand" translatable="false">MHD</string>
+    <string name="mhd_brand_subtitle" translatable="false">TUNNEL</string>
     <string name="mhd_connect">اتصال</string>
     <string name="mhd_disconnect">قطع اتصال</string>
     <string name="mhd_connected">متصل</string>

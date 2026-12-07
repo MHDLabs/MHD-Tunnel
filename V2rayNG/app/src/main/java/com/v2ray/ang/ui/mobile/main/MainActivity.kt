@@ -363,14 +363,14 @@ private fun MhdTunnelScreen(
                 verticalArrangement = Arrangement.Center
             ) {
                 Text(
-                    text = "MHD",
+                    text = stringResource(R.string.mhd_brand),
                     color = accent,
                     fontSize = 42.sp,
                     fontWeight = FontWeight.Black,
                     letterSpacing = 7.sp
                 )
                 Text(
-                    text = "TUNNEL",
+                    text = stringResource(R.string.mhd_brand_subtitle),
                     color = Color.White,
                     fontSize = 13.sp,
                     fontWeight = FontWeight.Medium,

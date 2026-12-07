@@ -91,6 +91,9 @@ object MhdSubscriptionManager {
 
                 ensureProfile()
                 MmkvManager.encodeServerRaw(PROFILE_GUID, rawConfig)
+                check(MmkvManager.decodeServerRaw(PROFILE_GUID) == rawConfig) {
+                    "Failed to persist the validated subscription configuration"
+                }
                 MmkvManager.setSelectServer(PROFILE_GUID)
                 true
             }
