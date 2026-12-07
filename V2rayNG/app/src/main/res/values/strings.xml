@@ -9,6 +9,7 @@
     <string name="mhd_disconnected">Disconnected</string>
     <string name="mhd_subscription_loading">Preparing subscription…</string>
     <string name="mhd_subscription_unavailable">Subscription unavailable</string>
+    <string name="mhd_local_network_permission_required">Local network permission is required to start the VPN tunnel.</string>
     <string name="app_widget_name">Switch</string>
     <string name="app_tile_name">Switch</string>
     <string name="app_tile_first_use">Add a profile in the app before using this feature.</string>

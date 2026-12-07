@@ -9,6 +9,7 @@
     <string name="mhd_disconnected">قطع</string>
     <string name="mhd_subscription_loading">در حال آماده‌سازی اشتراک…</string>
     <string name="mhd_subscription_unavailable">اشتراک در دسترس نیست</string>
+    <string name="mhd_local_network_permission_required">برای راه‌اندازی تونل، اجازه دسترسی به شبکه محلی لازم است.</string>
     <string name="app_widget_name">تعویض</string>
     <string name="app_tile_name">تعویض</string>
     <string name="app_tile_first_use">برای اولین استفاده از این قابلیت، لطفاً ابتدا از داخل برنامه یک سرور اضافه کنید</string>
