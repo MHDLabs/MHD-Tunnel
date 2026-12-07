@@ -37,7 +37,6 @@ class AngApplication : Application() {
         super.onCreate()
 
         MmkvManager.initialize(this)
-        MhdSubscriptionManager.restoreCachedProfile()
 
         AppLocaleManager.initialize(this)
 
@@ -46,6 +45,7 @@ class AngApplication : Application() {
 
         // Ensure critical preference defaults are present in MMKV early
         SettingsManager.initApp(this)
+        MhdSubscriptionManager.restoreCachedProfile()
 
         // Initialize theme state from MMKV
         ThemeManager.refresh()
