@@ -18,8 +18,10 @@ concurrency:
 
 jobs:
   test:
-    name: Run Unit Tests & Build Check
+    name: Unit tests and Android build checks
     runs-on: ubuntu-latest
+    env:
+      NDK_VERSION: '30.0.16248370'
     defaults:
       run:
         working-directory: ./V2rayNG
@@ -28,25 +30,66 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v7
         with:
-          submodules: 'recursive'
-          fetch-depth: '0'
+          submodules: recursive
+          fetch-depth: 0
           persist-credentials: false
 
-      - name: Set up JDK 21
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v4
+        with:
+          log-accepted-android-sdk-licenses: false
+          cmdline-tools-version: '14742923'
+          packages: 'platforms;android-37.1 build-tools;37.0.0 platform-tools'
+
+      - name: Install NDK
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo "y" | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" \
+            --channel=0 \
+            --install "ndk;$NDK_VERSION"
+          echo "NDK_HOME=$ANDROID_HOME/ndk/$NDK_VERSION" >> "$GITHUB_ENV"
+
+      - name: Restore cached libhevtun
+        id: cache-libhevtun-restore
+        uses: actions/cache/restore@v6
+        with:
+          path: libs
+          key: libhevtun-${{ runner.os }}-${{ env.NDK_VERSION }}-${{ hashFiles('.git/modules/hev-socks5-tunnel/HEAD') }}-${{ hashFiles('compile-hevtun.sh') }}
+
+      - name: Build libhevtun
+        if: steps.cache-libhevtun-restore.outputs.cache-hit != 'true'
+        working-directory: .
+        run: bash compile-hevtun.sh
+
+      - name: Save cached libhevtun
+        if: steps.cache-libhevtun-restore.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: libs
+          key: libhevtun-${{ runner.os }}-${{ env.NDK_VERSION }}-${{ hashFiles('.git/modules/hev-socks5-tunnel/HEAD') }}-${{ hashFiles('compile-hevtun.sh') }}
+
+      - name: Copy native tunnel libraries
+        working-directory: .
+        run: cp -r libs V2rayNG/app/
+
+      - name: Setup Java
         uses: actions/setup-java@v6
         with:
-          distribution: 'temurin'
+          distribution: temurin
           java-version: '21'
 
-      - name: Fetch AndroidLibXrayLite tag
+      - name: Resolve Xray library version
+        working-directory: .
+        shell: bash
         run: |
-          pushd ${{ github.workspace }}/AndroidLibXrayLite
+          set -euo pipefail
+          pushd AndroidLibXrayLite
           CURRENT_TAG=$(git describe --tags --abbrev=0)
-          echo "Current tag in this repo: $CURRENT_TAG"
-          echo "CURRENT_TAG=$CURRENT_TAG" >> $GITHUB_ENV
+          echo "CURRENT_TAG=$CURRENT_TAG" >> "$GITHUB_ENV"
           popd
 
-      - name: Download libv2ray
+      - name: Download Xray Android library
         uses: robinraju/release-downloader@v1.13
         with:
           repository: '2dust/AndroidLibXrayLite'
@@ -63,10 +106,10 @@ jobs:
         run: chmod +x gradlew
 
       - name: Run unit tests
-        run: ./gradlew test --stacktrace
+        run: ./gradlew --no-daemon test --stacktrace
 
       - name: Build debug APKs
-        run: ./gradlew assemblePlaystoreDebug assembleFdroidDebug --stacktrace
+        run: ./gradlew --no-daemon assemblePlaystoreDebug assembleFdroidDebug --stacktrace
 
       - name: Upload test results
         if: always()
@@ -74,5 +117,5 @@ jobs:
         with:
           name: test-results
           path: V2rayNG/app/build/reports/tests/
+          if-no-files-found: warn
           retention-days: 7
-
