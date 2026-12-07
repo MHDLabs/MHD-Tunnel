@@ -1,4 +1,4 @@
-name: Build MHD Tunnel
+name: Build private MHD Tunnel
 
 on:
   workflow_dispatch:
@@ -12,15 +12,16 @@ concurrency:
 
 jobs:
   build:
-    name: Build signed Android APKs
+    name: Build signed private Android APKs
     runs-on: ubuntu-latest
     env:
       NDK_VERSION: '30.0.16248370'
-      MHD_SUBSCRIPTION_URL: ${{ secrets.MHD_SUBSCRIPTION_URL }}
 
     steps:
       - name: Validate required secrets
         shell: bash
+        env:
+          MHD_SUBSCRIPTION_URL: ${{ secrets.MHD_SUBSCRIPTION_URL }}
         run: |
           set -euo pipefail
           for name in MHD_SUBSCRIPTION_URL; do
@@ -35,14 +36,14 @@ jobs:
           esac
 
       - name: Checkout source
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           submodules: recursive
           fetch-depth: 0
           persist-credentials: false
 
       - name: Setup Android SDK
-        uses: android-actions/setup-android@v4
+        uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4
         with:
           log-accepted-android-sdk-licenses: false
           cmdline-tools-version: '14742923'
@@ -59,7 +60,7 @@ jobs:
 
       - name: Restore cached HEV libraries
         id: cache-hev-restore
-        uses: actions/cache/restore@v6
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: app/libs
           key: hev-libs-${{ runner.os }}-${{ env.NDK_VERSION }}-${{ hashFiles('.git/modules/hev-socks5-tunnel/HEAD') }}-${{ hashFiles('compile-hevtun.sh') }}
@@ -70,7 +71,7 @@ jobs:
 
       - name: Save cached HEV libraries
         if: steps.cache-hev-restore.outputs.cache-hit != 'true'
-        uses: actions/cache/save@v6
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: app/libs
           key: hev-libs-${{ runner.os }}-${{ env.NDK_VERSION }}-${{ hashFiles('.git/modules/hev-socks5-tunnel/HEAD') }}-${{ hashFiles('compile-hevtun.sh') }}
@@ -85,7 +86,7 @@ jobs:
           popd
 
       - name: Download Xray Android library
-        uses: robinraju/release-downloader@v1.13
+        uses: robinraju/release-downloader@28fc21f50d76778e7023361aa1f863e717d3d56f # v1.13
         with:
           repository: '2dust/AndroidLibXrayLite'
           tag: ${{ env.CURRENT_TAG }}
@@ -93,7 +94,7 @@ jobs:
           out-file-path: app/libs/
 
       - name: Setup Java
-        uses: actions/setup-java@v6
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
         with:
           distribution: temurin
           java-version: '21'
@@ -128,13 +129,15 @@ jobs:
             echo "MHD_KEY_ALIAS=$KEY_ALIAS"
           } >> "$GITHUB_ENV"
 
-      - name: Build signed Play Store APKs
+      - name: Build signed private APKs
         shell: bash
+        env:
+          MHD_SUBSCRIPTION_URL: ${{ secrets.MHD_SUBSCRIPTION_URL }}
         run: |
           set -euo pipefail
           echo "sdk.dir=$ANDROID_HOME" > local.properties
           chmod +x gradlew
-          ./gradlew --no-daemon assemblePlaystoreRelease \
+          ./gradlew --no-daemon assemblePrivateRelease \
             -PNDK_VERSION="$NDK_VERSION" \
             -PMHD_SUBSCRIPTION_URL="$MHD_SUBSCRIPTION_URL" \
             -Pandroid.injected.signing.store.file="$MHD_KEYSTORE_PATH" \
@@ -143,10 +146,10 @@ jobs:
             -Pandroid.injected.signing.key.password="$MHD_KEY_PASSWORD"
 
       - name: Upload signed APKs
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
-          name: mhd-tunnel-release-apks
-          path: app/build/outputs/apk/playstore/release/*.apk
+          name: mhd-tunnel-private-apks
+          path: app/build/outputs/apk/private/release/*.apk
           if-no-files-found: error
           retention-days: 7
           compression-level: 0
