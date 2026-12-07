@@ -27,6 +27,14 @@ class MhdSubscriptionConfigResolverTest {
     }
 
     @Test
+    fun rejectsAggregateWithoutHevSocksInbound() {
+        val invalid = validSubscription().replace("\"port\": 10808", "\"port\": 10809")
+        assertThrows(IllegalArgumentException::class.java) {
+            MhdSubscriptionConfigResolver.resolve(invalid)
+        }
+    }
+
+    @Test
     fun rejectsSubscriptionWithoutAggregate() {
         assertThrows(IllegalArgumentException::class.java) {
             MhdSubscriptionConfigResolver.resolve("""[{"outbounds":[{"tag":"proxy"}]}]""")
@@ -57,6 +65,15 @@ class MhdSubscriptionConfigResolverTest {
           },
           {
             "remarks": "aggregate",
+            "inbounds": [
+              {
+                "listen": "127.0.0.1",
+                "port": 10808,
+                "protocol": "mixed",
+                "settings": {"auth": "noauth", "udp": true},
+                "tag": "mixed-in"
+              }
+            ],
             "outbounds": [
               {"tag": "proxy-1"},
               {"tag": "proxy-2"},

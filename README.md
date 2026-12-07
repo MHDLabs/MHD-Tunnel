@@ -11,7 +11,7 @@ MHD Tunnel is designed around one built-in subscription, one Xray aggregate conf
 - A built-in subscription profile, refreshed when the app starts.
 - JSON-array subscription parsing that selects the single aggregate object containing Xray balancers and observatory settings.
 - Validation of outbound tags, balancer selectors, fallback tags, and routing balancer references before replacing the cached configuration.
-- The selected aggregate object is passed through as the runtime custom configuration. Existing routing, DNS, transport, outbound, and UDP rules are not intentionally rewritten; the VPN service adds its TUN inbound when needed.
+- The selected aggregate object is passed through as the runtime custom configuration. Its local mixed/SOCKS inbound must listen on `127.0.0.1:10808` with UDP enabled for the HEV VPN adapter. Existing routing, DNS, transport, outbound, and UDP rules are not intentionally rewritten; the VPN service adds its own TUN inbound only when the HEV adapter is disabled.
 - The last valid configuration is cached locally so a temporary subscription outage does not erase the working configuration.
 - A manual GitHub Actions workflow builds signed Play Store APKs and uploads them as a short-lived artifact. It does not publish a GitHub Release.
 
@@ -71,7 +71,7 @@ MHD Tunnel is derived from [2dust/v2rayNG](https://github.com/2dust/v2rayNG). Th
 - یک پروفایل اشتراک داخلی که هنگام اجرای برنامه به‌روزرسانی می‌شود.
 - پردازش اشتراک JSON از نوع آرایه و انتخاب تنها آبجکت تجمیعی دارای balancer و observatory.
 - اعتبارسنجی تگ خروجی‌ها، selectorها، fallback و ارجاع‌های balancer پیش از جایگزینی پیکربندی ذخیره‌شده.
-- تحویل پیکربندی تجمیعی انتخاب‌شده به‌عنوان Custom Config؛ تنظیمات routing، DNS، transport، outbound و قوانین UDP عمداً بازنویسی نمی‌شوند. سرویس VPN در صورت نیاز ورودی TUN را اضافه می‌کند.
+- تحویل پیکربندی تجمیعی انتخاب‌شده به‌عنوان Custom Config؛ ورودی mixed/SOCKS محلی باید روی `127.0.0.1:10808` گوش کند و UDP آن فعال باشد تا HEV بتواند ترافیک VPN را به Xray تحویل بدهد. تنظیمات routing، DNS، transport، outbound و قوانین UDP عمداً بازنویسی نمی‌شوند. فقط در صورت غیرفعال‌بودن HEV، سرویس VPN ورودی TUN خود Xray را اضافه می‌کند.
 - نگهداری آخرین پیکربندی معتبر روی دستگاه تا قطعی موقت اشتراک باعث از دست رفتن پیکربندی قبلی نشود.
 - ساخت دستی APKهای امضاشده از طریق GitHub Actions و بارگذاری آن‌ها به‌صورت Artifact موقت، بدون انتشار GitHub Release.
 

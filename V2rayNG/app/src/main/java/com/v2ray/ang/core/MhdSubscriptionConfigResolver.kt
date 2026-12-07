@@ -36,6 +36,24 @@ internal object MhdSubscriptionConfigResolver {
     }
 
     private fun validateAggregate(config: JsonObject) {
+        val inbounds = config.get("inbounds").arrayOrNull()
+            ?: throw IllegalArgumentException("Aggregate configuration has no inbounds array")
+        val hasHevSocksInbound = inbounds.any { element ->
+            val inbound = element.objectOrNull() ?: return@any false
+            val settings = inbound.get("settings").objectOrNull() ?: return@any false
+            val protocol = inbound.get("protocol").stringOrNull()
+            val listen = inbound.get("listen").stringOrNull()
+            val port = inbound.get("port").intOrNull()
+            val udp = settings.get("udp").booleanOrNull() == true
+            protocol in setOf("mixed", "socks") &&
+                listen == "127.0.0.1" &&
+                port == HEV_SOCKS_PORT &&
+                udp
+        }
+        require(hasHevSocksInbound) {
+            "Aggregate configuration must expose a UDP-enabled loopback SOCKS inbound on port 10808"
+        }
+
         val outbounds = config.get("outbounds").arrayOrNull()
             ?: throw IllegalArgumentException("Aggregate configuration has no outbounds array")
         require(outbounds.size() > 0) { "Aggregate configuration has no outbounds" }
@@ -102,4 +120,12 @@ internal object MhdSubscriptionConfigResolver {
 
     private fun JsonElement?.stringOrNull(): String? =
         this?.takeIf { it.isJsonPrimitive && it.asJsonPrimitive.isString }?.asString
+
+    private fun JsonElement?.intOrNull(): Int? =
+        this?.takeIf { it.isJsonPrimitive && it.asJsonPrimitive.isNumber }?.asInt
+
+    private fun JsonElement?.booleanOrNull(): Boolean? =
+        this?.takeIf { it.isJsonPrimitive && it.asJsonPrimitive.isBoolean }?.asBoolean
+
+    private const val HEV_SOCKS_PORT = 10808
 }
