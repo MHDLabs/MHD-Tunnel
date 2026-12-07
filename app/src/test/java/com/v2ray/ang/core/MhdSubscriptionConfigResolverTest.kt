@@ -79,6 +79,31 @@ class MhdSubscriptionConfigResolverTest {
         }
     }
 
+    @Test
+    fun rejectsNonStringFallbackTag() {
+        val invalid = validSubscription().replace(
+            "\"fallbackTag\": \"proxy-2\"",
+            "\"fallbackTag\": 12"
+        )
+        assertThrows(IllegalArgumentException::class.java) {
+            MhdSubscriptionConfigResolver.resolve(invalid)
+        }
+    }
+
+    @Test
+    fun rejectsNonArrayRoutingRules() {
+        val invalid = validSubscription().replace(
+            "\"rules\": [
+                {\"type\": \"field\", \"balancerTag\": \"all-proxies\", \"network\": \"tcp\"},
+                {\"type\": \"field\", \"outboundTag\": \"block\", \"network\": \"udp\"}
+              ]",
+            "\"rules\": {}"
+        )
+        assertThrows(IllegalArgumentException::class.java) {
+            MhdSubscriptionConfigResolver.resolve(invalid)
+        }
+    }
+
     private fun validSubscription() = """
         [
           {

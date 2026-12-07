@@ -1,6 +1,9 @@
 name: Build MHD Tunnel (sideload)
 
 on:
+  push:
+    branches:
+      - master
   workflow_dispatch:
 
 permissions:

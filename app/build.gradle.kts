@@ -122,7 +122,7 @@ androidComponents {
     onVariants { variant ->
         checkNotNull(variant.buildConfigFields) { "BuildConfig must be enabled for ${variant.name}" }.put(
             "DISTRIBUTION",
-            BuildConfigField("String", "\"Private\"", null)
+            BuildConfigField("String", "\"Sideload\"", null)
         )
         val abiVersionCodes = mapOf(
             "armeabi-v7a" to 2, "arm64-v8a" to 1, "x86" to 4, "x86_64" to 3, "universal" to 0

@@ -6,6 +6,7 @@ import com.v2ray.ang.dto.entities.ProfileItem
 import com.v2ray.ang.enums.EConfigType
 import com.v2ray.ang.handler.MmkvManager
 import com.v2ray.ang.util.LogUtil
+import okhttp3.HttpUrl
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import java.io.ByteArrayOutputStream
@@ -22,12 +23,14 @@ import java.util.concurrent.TimeUnit
 object MhdSubscriptionManager {
     const val PROFILE_GUID = "mhd-tunnel-primary"
     private const val MAX_SUBSCRIPTION_BYTES = 4 * 1024 * 1024
+    private const val MAX_REDIRECTS = 5
 
     private val httpClient = OkHttpClient.Builder()
         .connectTimeout(15, TimeUnit.SECONDS)
         .readTimeout(25, TimeUnit.SECONDS)
         .callTimeout(30, TimeUnit.SECONDS)
-        .followRedirects(true)
+        .followRedirects(false)
+        .followSslRedirects(false)
         .build()
 
     fun hasCachedProfile(): Boolean {
@@ -68,38 +71,49 @@ object MhdSubscriptionManager {
         }
 
         return try {
-            val request = Request.Builder()
-                .url(url)
-                .header("Cache-Control", "no-cache")
-                .get()
-                .build()
+            var currentUrl = url
+            for (redirectCount in 0..MAX_REDIRECTS) {
+                val request = Request.Builder()
+                    .url(currentUrl)
+                    .header("Cache-Control", "no-cache")
+                    .get()
+                    .build()
 
-            httpClient.newCall(request).execute().use { response ->
-                if (!response.isSuccessful) {
-                    LogUtil.e(AppConfig.TAG, "MHD subscription request failed (HTTP ${response.code})")
-                    return false
-                }
-                if (!response.request.url.isHttps) {
-                    throw IOException("Subscription redirects must remain on HTTPS")
-                }
+                httpClient.newCall(request).execute().use { response ->
+                    if (response.isRedirect) {
+                        if (redirectCount == MAX_REDIRECTS) {
+                            throw IOException("Subscription exceeded the redirect limit")
+                        }
+                        currentUrl = resolveHttpsSubscriptionRedirect(
+                            response.request.url,
+                            response.header("Location")
+                        ).toString()
+                    } else {
+                        if (!response.isSuccessful) {
+                            LogUtil.e(AppConfig.TAG, "MHD subscription request failed (HTTP ${response.code})")
+                            return false
+                        }
 
-                val body = response.body ?: throw IOException("Subscription response body is empty")
-                if (body.contentLength() > MAX_SUBSCRIPTION_BYTES) {
-                    throw IOException("Subscription response exceeds the size limit")
-                }
+                        val body = response.body ?: throw IOException("Subscription response body is empty")
+                        if (body.contentLength() > MAX_SUBSCRIPTION_BYTES) {
+                            throw IOException("Subscription response exceeds the size limit")
+                        }
 
-                val downloaded = readLimited(body.byteStream())
-                val aggregate = MhdSubscriptionConfigResolver.resolve(downloaded)
-                val rawConfig = aggregate.toString()
+                        val downloaded = readLimited(body.byteStream())
+                        val aggregate = MhdSubscriptionConfigResolver.resolve(downloaded)
+                        val rawConfig = aggregate.toString()
 
-                ensureProfile()
-                MmkvManager.encodeServerRaw(PROFILE_GUID, rawConfig)
-                check(MmkvManager.decodeServerRaw(PROFILE_GUID) == rawConfig) {
-                    "Failed to persist the validated subscription configuration"
+                        ensureProfile()
+                        MmkvManager.encodeServerRaw(PROFILE_GUID, rawConfig)
+                        check(MmkvManager.decodeServerRaw(PROFILE_GUID) == rawConfig) {
+                            "Failed to persist the validated subscription configuration"
+                        }
+                        MmkvManager.setSelectServer(PROFILE_GUID)
+                        return true
+                    }
                 }
-                MmkvManager.setSelectServer(PROFILE_GUID)
-                true
             }
+            false
         } catch (e: Exception) {
             // Do not log the request URL or exception message: the endpoint can contain a token.
             LogUtil.e(AppConfig.TAG, "MHD subscription refresh failed (${e.javaClass.simpleName})")
@@ -130,4 +144,21 @@ object MhdSubscriptionManager {
             return output.toString(Charsets.UTF_8.name())
         }
     }
+}
+
+
+/** Resolve one redirect hop without ever allowing a downgrade from HTTPS. */
+internal fun resolveHttpsSubscriptionRedirect(currentUrl: HttpUrl, location: String?): HttpUrl {
+    if (!currentUrl.isHttps) {
+        throw IOException("Subscription redirects must remain on HTTPS")
+    }
+    val targetUrl = location?.let { currentUrl.resolve(it) }
+        ?: throw IOException("Subscription redirect has no valid Location")
+    if (!targetUrl.isHttps) {
+        throw IOException("Subscription redirects must remain on HTTPS")
+    }
+    if (targetUrl.username.isNotEmpty() || targetUrl.password.isNotEmpty()) {
+        throw IOException("Subscription redirects must not include URL credentials")
+    }
+    return targetUrl
 }

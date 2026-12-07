@@ -37,7 +37,7 @@ No Android signing secrets are needed. Every workflow run generates a fresh rand
 
 **A new workflow run has a different signing identity.** Android cannot install its APK over a build signed by an earlier run. Uninstall the previous MHD Tunnel build before installing a newly built APK. Uninstalling also deletes the previous installation's local data and cached subscription.
 
-Run **Actions → Build MHD Tunnel (sideload) → Run workflow** to create the signed APK artifacts. The sideload APK artifacts are temporary and are retained for seven days.
+The signed release workflow runs automatically on pushes to `master`. You can also start it manually from **Actions → Build MHD Tunnel (sideload) → Run workflow**. The sideload APK artifacts are temporary and are retained for seven days.
 
 The subscription response must be a JSON array containing exactly one aggregate Xray configuration. That object must contain a non-empty `outbounds` array, `routing.balancers`, and an `observatory` object. Every balancer selector and fallback tag must resolve to an aggregate outbound; routing `balancerTag` and `outboundTag` references must resolve to declared balancers and outbounds respectively.
 
@@ -108,7 +108,7 @@ This project is distributed under GNU GPL-3.0. The repository retains the applic
 
 **هر اجرای جدید Workflow شناسه امضای متفاوتی دارد.** اندروید APK اجرای جدید را روی نسخه‌ای که در اجرای قبلی ساخته شده نصب نمی‌کند. پیش از نصب APK جدید، نسخه قبلی MHD Tunnel را حذف کن. با حذف برنامه، داده‌های محلی و اشتراک ذخیره‌شده قبلی نیز پاک می‌شوند.
 
-برای ساخت APK به مسیر **Actions → Build MHD Tunnel (sideload) → Run workflow** برو. Artifactها موقت‌اند و به مدت هفت روز نگهداری می‌شوند.
+ساخت نسخه Release به‌صورت خودکار با هر Push به شاخه `master` اجرا می‌شود. همچنین می‌توانی آن را از مسیر **Actions → Build MHD Tunnel (sideload) → Run workflow** دستی اجرا کنی. Artifactها موقت‌اند و به مدت هفت روز نگهداری می‌شوند.
 
 پاسخ اشتراک باید یک آرایه JSON باشد که دقیقاً یک پیکربندی تجمیعی Xray در آن قرار دارد. این آبجکت باید آرایه غیرخالی `outbounds`، بخش `routing.balancers` و آبجکت `observatory` داشته باشد. تمام selectorها و fallbackهای هر balancer باید به outbound موجود برسند؛ ارجاع‌های `balancerTag` و `outboundTag` در قوانین routing نیز باید به balancer و outbound تعریف‌شده اشاره کنند.
 

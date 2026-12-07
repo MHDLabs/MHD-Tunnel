@@ -93,14 +93,22 @@ internal object MhdSubscriptionConfigResolver {
                 "Every selector in balancer '$tag' must match at least one outbound"
             }
 
-            balancer.get("fallbackTag").stringOrNull()?.let { fallback ->
+            if (balancer.has("fallbackTag")) {
+                val fallback = balancer.get("fallbackTag").stringOrNull()
+                    ?: throw IllegalArgumentException("Balancer '$tag' has an invalid fallbackTag")
                 require(fallback in outboundTags) {
                     "Balancer '$tag' fallback does not reference an outbound"
                 }
             }
         }
 
-        routing.get("rules").arrayOrNull()?.forEach { element ->
+        val rules = if (routing.has("rules")) {
+            routing.get("rules").arrayOrNull()
+                ?: throw IllegalArgumentException("Routing rules must be an array")
+        } else {
+            null
+        }
+        rules?.forEach { element ->
             val rule = element.objectOrNull()
                 ?: throw IllegalArgumentException("Routing rule must be an object")
 
