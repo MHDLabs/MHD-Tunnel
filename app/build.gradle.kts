@@ -66,7 +66,7 @@ android {
 
     flavorDimensions.add("distribution")
     productFlavors {
-        create("private") {
+        create("sideload") {
             dimension = "distribution"
         }
     }
@@ -132,7 +132,7 @@ androidComponents {
             val abi = output.filters.firstOrNull { it.filterType == FilterConfiguration.FilterType.ABI }
                 ?.identifier ?: "universal"
             output.outputFileName.set(output.versionName.map { versionName ->
-                "MHD-Tunnel_${versionName}_private_${abi}.apk"
+                "MHD-Tunnel_${versionName}_sideload_${abi}.apk"
             })
 
             val abiVersionCode = abiVersionCodes[abi] ?: return@forEach
