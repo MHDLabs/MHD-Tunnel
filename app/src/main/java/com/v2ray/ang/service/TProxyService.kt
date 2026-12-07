@@ -15,8 +15,6 @@ import java.io.File
 class TProxyService(
     private val context: Context,
     private val vpnInterface: ParcelFileDescriptor,
-    private val isRunningProvider: () -> Boolean,
-    private val restartCallback: () -> Unit
 ) : Tun2SocksControl {
     companion object {
         @JvmStatic
@@ -35,29 +33,57 @@ class TProxyService(
         @Suppress("FunctionName")
         private external fun TProxyGetStats(): LongArray?
 
-        init {
-            System.loadLibrary("hev-socks5-tunnel")
+        @Volatile
+        private var nativeLibraryLoaded = false
+
+        @Synchronized
+        private fun ensureNativeLibraryLoaded() {
+            if (!nativeLibraryLoaded) {
+                System.loadLibrary("hev-socks5-tunnel")
+                nativeLibraryLoaded = true
+            }
         }
     }
 
     /**
      * Starts the tun2socks process with the appropriate parameters.
      */
-    override fun startTun2Socks() {
-//        LogUtil.i(AppConfig.TAG, "Starting HevSocks5Tunnel via JNI")
+    override fun startTun2Socks(): Boolean {
+        return try {
+            ensureNativeLibraryLoaded()
+            val configFile = File(context.filesDir, "hev-socks5-tunnel.yaml").apply {
+                writeText(buildConfig())
+            }
 
-        val configContent = buildConfig()
-        val configFile = File(context.filesDir, "hev-socks5-tunnel.yaml").apply {
-            writeText(configContent)
-        }
-//        LogUtil.i(AppConfig.TAG, "Config file created: ${configFile.absolutePath}")
-        LogUtil.d(AppConfig.TAG, "HevSocks5Tunnel Config content:\n$configContent")
-
-        try {
-//            LogUtil.i(AppConfig.TAG, "TProxyStartService...")
-            TProxyStartService(configFile.absolutePath, vpnInterface.fd)
+            if (!TProxyStartService(configFile.absolutePath, vpnInterface.fd)) {
+                LogUtil.e(AppConfig.TAG, "HEV native worker rejected the start request")
+                return false
+            }
+            if (!TProxyIsRunning()) {
+                TProxyStopService()
+                LogUtil.e(AppConfig.TAG, "HEV native worker exited during startup")
+                return false
+            }
+            true
         } catch (e: Exception) {
-            LogUtil.e(AppConfig.TAG, "HevSocks5Tunnel exception: ${e.message}")
+            LogUtil.e(AppConfig.TAG, "Failed to start HEV tun2socks", e)
+            false
+        } catch (e: LinkageError) {
+            LogUtil.e(AppConfig.TAG, "HEV native library is unavailable", e)
+            false
+        }
+    }
+
+    override fun isRunning(): Boolean {
+        if (!nativeLibraryLoaded) return false
+        return try {
+            TProxyIsRunning()
+        } catch (e: Exception) {
+            LogUtil.e(AppConfig.TAG, "Failed to read HEV worker state", e)
+            false
+        } catch (e: LinkageError) {
+            LogUtil.e(AppConfig.TAG, "HEV native state API is unavailable", e)
+            false
         }
     }
 
@@ -105,11 +131,13 @@ class TProxyService(
      * Stops the tun2socks process
      */
     override fun stopTun2Socks() {
+        if (!nativeLibraryLoaded) return
         try {
-            LogUtil.i(AppConfig.TAG, "TProxyStopService...")
             TProxyStopService()
         } catch (e: Exception) {
-            LogUtil.e(AppConfig.TAG, "Failed to stop hev-socks5-tunnel", e)
+            LogUtil.e(AppConfig.TAG, "Failed to stop HEV tun2socks", e)
+        } catch (e: LinkageError) {
+            LogUtil.e(AppConfig.TAG, "HEV native stop API is unavailable", e)
         }
     }
 }
