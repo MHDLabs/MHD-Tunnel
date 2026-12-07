@@ -9,6 +9,8 @@ import android.net.Network
 import android.net.ProxyInfo
 import android.net.VpnService
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import android.os.ParcelFileDescriptor
 import android.os.StrictMode
 import com.v2ray.ang.AppConfig
@@ -33,6 +35,19 @@ class CoreVpnService : VpnService(), ServiceControl {
     private var isRunning = false
     private var tun2SocksService: Tun2SocksControl? = null
     private val isStartingLock = AtomicBoolean(false)
+    private val hevHealthCheckHandler = Handler(Looper.getMainLooper())
+    private val hevHealthCheck = object : Runnable {
+        override fun run() {
+            if (!isRunning || !SettingsManager.isUsingHevTun()) return
+            val service = tun2SocksService ?: return
+            if (!service.isRunning()) {
+                LogUtil.e(AppConfig.TAG, "StartCore-VPN: HEV worker stopped unexpectedly")
+                stopAllService()
+                return
+            }
+            hevHealthCheckHandler.postDelayed(this, 1_000L)
+        }
+    }
 
     override fun onCreate() {
         super.onCreate()
@@ -70,6 +85,7 @@ class CoreVpnService : VpnService(), ServiceControl {
             }
         }
 
+        hevHealthCheckHandler.removeCallbacks(hevHealthCheck)
         unlockStart()
         NotificationManager.cancelNotification()
     }
@@ -149,7 +165,11 @@ class CoreVpnService : VpnService(), ServiceControl {
             return false
         }
 
-        runTun2socks()
+        if (!runTun2socks()) {
+            LogUtil.e(AppConfig.TAG, "StartCore-VPN: HEV tunnel startup failed")
+            stopAllService()
+            return false
+        }
         return true
     }
 
@@ -302,22 +322,29 @@ class CoreVpnService : VpnService(), ServiceControl {
      * Runs the tun2socks process.
      * Starts the tun2socks process with the appropriate parameters.
      */
-    private fun runTun2socks() {
-        if (SettingsManager.isUsingHevTun()) {
-            tun2SocksService = TProxyService(
-                context = applicationContext,
-                vpnInterface = mInterface,
-                isRunningProvider = { isRunning },
-                restartCallback = { runTun2socks() }
-            )
-        } else {
+    private fun runTun2socks(): Boolean {
+        hevHealthCheckHandler.removeCallbacks(hevHealthCheck)
+        if (!SettingsManager.isUsingHevTun()) {
             tun2SocksService = null
+            return true
         }
 
-        tun2SocksService?.startTun2Socks()
+        val service = TProxyService(
+            context = applicationContext,
+            vpnInterface = mInterface
+        )
+        tun2SocksService = service
+        if (!service.startTun2Socks()) {
+            tun2SocksService = null
+            return false
+        }
+
+        hevHealthCheckHandler.postDelayed(hevHealthCheck, 1_000L)
+        return true
     }
 
     private fun stopAllService(isForced: Boolean = true) {
+        hevHealthCheckHandler.removeCallbacks(hevHealthCheck)
 //        val configName = defaultDPreference.getPrefString(PREF_CURR_CONFIG_GUID, "")
 //        val emptyInfo = VpnNetworkInfo()
 //        val info = loadVpnNetworkInfo(configName, emptyInfo)!! + (lastNetworkInfo ?: emptyInfo)
