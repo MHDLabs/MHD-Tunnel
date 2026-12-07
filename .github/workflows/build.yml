@@ -110,6 +110,8 @@ jobs:
           STORE_PASSWORD="$(openssl rand -hex 32)"
           KEY_PASSWORD="$(openssl rand -hex 32)"
           KEY_ALIAS="mhd-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          echo "::add-mask::$STORE_PASSWORD"
+          echo "::add-mask::$KEY_PASSWORD"
 
           keytool -genkeypair -noprompt \
             -keystore "$KEYSTORE_PATH" \
