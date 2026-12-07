@@ -93,10 +93,10 @@ class MhdSubscriptionConfigResolverTest {
     @Test
     fun rejectsNonArrayRoutingRules() {
         val invalid = validSubscription().replace(
-            "\"rules\": [
-                {\"type\": \"field\", \"balancerTag\": \"all-proxies\", \"network\": \"tcp\"},
-                {\"type\": \"field\", \"outboundTag\": \"block\", \"network\": \"udp\"}
-              ]",
+            """"rules": [
+                {"type": "field", "balancerTag": "all-proxies", "network": "tcp"},
+                {"type": "field", "outboundTag": "block", "network": "udp"}
+              ]""",
             "\"rules\": {}"
         )
         assertThrows(IllegalArgumentException::class.java) {
