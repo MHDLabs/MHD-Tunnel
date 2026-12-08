@@ -85,7 +85,7 @@ internal object MhdSubscriptionConfigResolver {
                 ?: throw IllegalArgumentException("Balancer '$tag' has no selector array")
             require(selectors.size() > 0) { "Balancer '$tag' has an empty selector" }
             val selectorValues = selectors.mapNotNull { it.stringOrNull() }
-            require(selectorValues.size == selectors.size && selectorValues.all { selector ->
+            require(selectorValues.size == selectors.size() && selectorValues.all { selector ->
                 selector.isNotBlank() && outboundTags.any { outboundTag ->
                     outboundTag == selector || outboundTag.startsWith(selector)
                 }
