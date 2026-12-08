@@ -1,6 +1,8 @@
 package com.v2ray.ang.core
 
 import org.junit.jupiter.api.Assertions.assertEquals
+import com.google.gson.JsonObject
+import com.google.gson.JsonParser
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Test
 
@@ -92,15 +94,16 @@ class MhdSubscriptionConfigResolverTest {
 
     @Test
     fun rejectsNonArrayRoutingRules() {
-        val invalid = validSubscription().replace(
-            """"rules": [
-                {"type": "field", "balancerTag": "all-proxies", "network": "tcp"},
-                {"type": "field", "outboundTag": "block", "network": "udp"}
-              ]""",
-            "\"rules\": {}"
-        )
+        // Mutate the parsed JSON instead of a string replace: the rules value
+        // must actually become a non-array object for this test to exercise
+        // the resolver's array check (a non-matching string replace is a no-op).
+        val root = JsonParser.parseString(validSubscription()).asJsonArray
+        val aggregate = root.first {
+            it.asJsonObject.get("remarks").asString == "aggregate"
+        }.asJsonObject
+        aggregate.getAsJsonObject("routing").add("rules", JsonObject())
         assertThrows(IllegalArgumentException::class.java) {
-            MhdSubscriptionConfigResolver.resolve(invalid)
+            MhdSubscriptionConfigResolver.resolve(root.toString())
         }
     }
 
