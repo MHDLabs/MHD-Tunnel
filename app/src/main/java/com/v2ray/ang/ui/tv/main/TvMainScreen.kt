@@ -38,6 +38,7 @@ import com.v2ray.ang.ui.tv.compose.rememberLazyDpadFocus
 import com.v2ray.ang.ui.tv.compose.requestFocusWhenReady
 import com.v2ray.ang.vm.MainViewModel
 import kotlinx.coroutines.flow.first
+import kotlin.math.roundToInt
 import androidx.tv.material3.DrawerValue as TvDrawerValue
 import androidx.tv.material3.rememberDrawerState as rememberTvDrawerState
 
@@ -263,3 +264,6 @@ internal fun TvMainScreen(
         }
     }
 }
+
+/** Rounds a focus-scroll distance to whole lazy-list pixels, preventing one-pixel oscillation. */
+internal fun pixelAlignedScrollDistance(distance: Float): Float = distance.roundToInt().toFloat()
