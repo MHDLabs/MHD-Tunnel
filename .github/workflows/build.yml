@@ -102,6 +102,24 @@ jobs:
           distribution: temurin
           java-version: '21'
 
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6
+
+      - name: Grant execute permission for gradlew
+        run: chmod +x gradlew
+
+      - name: Run unit tests
+        run: ./gradlew --no-daemon test --stacktrace
+
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: test-results
+          path: app/build/reports/tests/
+          if-no-files-found: warn
+          retention-days: 7
+
       - name: Generate a random temporary Android signing key
         id: android_keystore
         shell: bash
@@ -141,7 +159,8 @@ jobs:
           echo "sdk.dir=$ANDROID_HOME" > local.properties
           chmod +x gradlew
           ./gradlew --no-daemon assembleSideloadRelease \
-            -PNDK_VERSION="$NDK_VERSION" \
+            -PNDK_VERSION="$NDK_VERSION"  \
+            -PABI_FILTERS="arm64-v8a" \
             -PMHD_SUBSCRIPTION_URL="$MHD_SUBSCRIPTION_URL" \
             -Pandroid.injected.signing.store.file="$MHD_KEYSTORE_PATH" \
             -Pandroid.injected.signing.store.password="$MHD_KEYSTORE_PASSWORD" \
@@ -151,8 +170,8 @@ jobs:
       - name: Upload signed APKs
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
-          name: mhd-tunnel-sideload-apks
-          path: app/build/outputs/apk/sideload/release/*.apk
+          name: mhd-tunnel-sideload-arm64-apk
+          path: app/build/outputs/apk/sideload/release/MHD-Tunnel_1.0.0_sideload_arm64-v8a.apk
           if-no-files-found: error
           retention-days: 7
           compression-level: 0
