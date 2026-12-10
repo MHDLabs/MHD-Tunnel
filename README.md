@@ -37,7 +37,7 @@ No Android signing secrets are needed. Every workflow run generates a fresh rand
 
 **A new workflow run has a different signing identity.** Android cannot install its APK over a build signed by an earlier run. Uninstall the previous MHD Tunnel build before installing a newly built APK. Uninstalling also deletes the previous installation's local data and cached subscription.
 
-The signed release workflow runs automatically on pushes to `master`. You can also start it manually from **Actions → Build MHD Tunnel (sideload) → Run workflow**. The sideload APK artifacts are temporary and are retained for seven days.
+The signed sideload build workflow runs automatically on pushes to `master`. You can also start it manually from **Actions → Build MHD Tunnel (sideload) → Run workflow**. The sideload APK artifacts are temporary and are retained for seven days.
 
 The subscription response must be a JSON array containing exactly one aggregate Xray configuration. That object must contain a non-empty `outbounds` array, `routing.balancers`, and an `observatory` object. Every balancer selector and fallback tag must resolve to an aggregate outbound; routing `balancerTag` and `outboundTag` references must resolve to declared balancers and outbounds respectively.
 
@@ -59,7 +59,7 @@ Run these commands from the repository root:
 ./gradlew assembleSideloadDebug
 ```
 
-The test workflow runs JVM unit tests and sideload debug build checks. The build workflow creates signed APKs for manual installation (sideload). The subscription parser has JVM regression tests.
+The build workflow runs JVM unit tests, assembles signed sideload release APKs, and uploads the APKs and test reports as temporary Actions artifacts. It does not publish a GitHub Release. The subscription parser has JVM regression tests.
 
 A successful compile or APK assembly does not prove that the VPN starts correctly on a physical Android device. The final connection flow still requires a device test with a valid subscription endpoint and an authorized network configuration.
 
